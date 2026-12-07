@@ -1,7 +1,7 @@
 // Service worker: salva i file dell'app per l'uso offline.
 // Strategia "stale-while-revalidate": risponde subito dalla cache e aggiorna in background.
 // Dopo aver modificato i file dell'app, incrementa CACHE per forzare l'aggiornamento.
-const CACHE = 'spese-viaggio-v1';
+const CACHE = 'spese-viaggio-v2';
 const FILES = [
   './',
   'index.html',
@@ -16,8 +16,15 @@ const FILES = [
   'vendor/jspdf.plugin.autotable.min.js',
 ];
 
+// Ogni file viene salvato a parte: se uno manca (per esempio una cartella non caricata su GitHub)
+// gli altri vengono comunque salvati e l'app funziona lo stesso.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => Promise.all(FILES.map((f) => c.add(f).catch((err) => console.warn('SW: file non salvato', f, err)))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {

@@ -14,6 +14,7 @@ Funziona su Android 14 e successivi, si installa dalla schermata Home e funziona
 - Riepilogo per categoria con grafico, filtrabile per spese di gruppo o personali.
 - Elenco spese raggruppato per giorno, con filtri per data, categoria, chi ha pagato e tipo.
 - Export PDF (completo o filtrato) ed export CSV.
+- Immagine del viaggio scelta dalla galleria (banner nel Riepilogo e miniatura nell'elenco dei viaggi).
 - Categorie personalizzabili (nome ed emoji), tema chiaro/scuro automatico.
 - Accesso con Google, limitato ai due account autorizzati dalle regole Firestore.
 
@@ -42,6 +43,9 @@ Con queste regole solo i due account possono usare l'app, e ogni viaggio è legg
 1. Crea un repository su GitHub (pubblico: serve per Pages nel piano gratuito; nel repository non ci sono dati,
    solo il codice. La configurazione Firebase non è un segreto: la protezione sono le regole del punto 2).
 2. Carica **tutto il contenuto di questa cartella** nel repository (escluso `node_modules` se presente).
+   Trascina anche le cartelle `icons`, `vendor` e `src` (la cartella intera, non il contenuto) e controlla sulla pagina del
+   repository che compaiano tutte: senza `icons` l'app non si installa con la sua icona, senza `vendor` il PDF non funziona.
+   Non caricare `firestore.rules` se il repository è pubblico: contiene le vostre email.
 3. Settings > **Pages** > Source: branch `main`, cartella `/ (root)` > Save.
 4. Dopo un minuto l'app è online su `https://TUO-UTENTE.github.io/NOME-REPO/`.
 5. In Firebase: Authentication > Impostazioni > **Domini autorizzati** > Aggiungi dominio
@@ -50,7 +54,8 @@ Con queste regole solo i due account possono usare l'app, e ogni viaggio è legg
 ### 4. Su Android
 
 1. Apri l'indirizzo in Chrome, accedi con Google.
-2. Menu (tre puntini) > **Installa app** (o "Aggiungi a schermata Home").
+2. Menu (tre puntini) > **Installa app**. Se compare solo "Aggiungi a schermata Home" con una lettera grigia al posto
+   dell'icona, le icone non sono state caricate: vedi la risoluzione problemi.
 3. Crea un viaggio, vai nella scheda **Viaggio** e usa **Condividi** per inviare il link di invito all'altra persona.
    Aprendo il link e accedendo con il suo account Google, entra nel viaggio.
 
@@ -60,6 +65,11 @@ Con queste regole solo i due account possono usare l'app, e ogni viaggio è legg
 - **Errore `auth/unauthorized-domain`**: manca il dominio `github.io` tra i domini autorizzati (punto 3.5).
 - **Il login Google non parte nell'app installata**: l'app usa una finestra popup e, se Android la blocca,
   passa al reindirizzamento. Se non funziona, esegui il primo accesso dal browser Chrome e poi riapri l'app installata.
+- **Icona con una lettera grigia / "Errore nella creazione del PDF"**: nel repository mancano le cartelle `icons` e/o `vendor`.
+  Verifica aprendo `https://TUO-UTENTE.github.io/NOME-REPO/icons/icon-192.png`: se vedi "File not found", ricarica le cartelle.
+  Poi elimina la vecchia scorciatoia e reinstalla l'app con **Installa app**.
+- **Icona personalizzata**: sostituisci i file in `icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, con
+  le stesse dimensioni) e incrementa `CACHE` in `sw.js`; poi reinstalla l'app.
 - **Cambio non disponibile**: succede offline. Inserisci il cambio a mano nel campo dedicato.
 - **PDF**: i font standard dei PDF non contengono i caratteri polacchi, le emoji e altri simboli. Nel PDF, ad esempio,
   "Łazienki" diventa "Lazienki" e le emoji vengono omesse. Nell'app e nel CSV il testo resta intatto.

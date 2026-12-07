@@ -74,7 +74,10 @@ button, input, select { font: inherit; color: inherit; }
 .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .group-card { display: flex; align-items: center; gap: 12px; }
 .group-card small { display: block; color: var(--muted); }
-.gc-ico { font-size: 1.8rem; }
+.gc-ico { font-size: 1.8rem; width: 52px; text-align: center; flex: none; }
+.gc-thumb { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
+.cover { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 16px; margin-bottom: 14px; background: var(--line); }
+.card .cover { margin-bottom: 4px; }
 .chev { color: var(--muted); font-size: 1.4rem; }
 .row-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; }
 .row-item:last-child { border-bottom: 0; }
