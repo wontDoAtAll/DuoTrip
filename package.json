@@ -1,0 +1,18 @@
+{
+  "name": "spese-viaggio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA per contabilizzare le spese di viaggio in due",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome110 --outfile=app.js"
+  },
+  "dependencies": {
+    "firebase": "^11.10.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jspdf": "^3.0.1",
+    "jspdf-autotable": "^5.0.2"
+  },
+  "type": "module"
+}
