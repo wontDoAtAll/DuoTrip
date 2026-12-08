@@ -15,6 +15,8 @@ Funziona su Android 14 e successivi, si installa dalla schermata Home e funziona
 - Elenco spese raggruppato per giorno, con filtri per data, categoria, chi ha pagato e tipo.
 - Export PDF (completo o filtrato) ed export CSV.
 - Immagine del viaggio scelta dalla galleria (banner nel Riepilogo e miniatura nell'elenco dei viaggi).
+- **Lettura dello scontrino**: dal modulo di nuova spesa il pulsante "Leggi da scontrino" fotografa o sceglie uno scontrino,
+  lo legge sul telefono (OCR, senza servizi esterni) e precompila importo, valuta, data e locale. La foto non viene salvata.
 - Categorie personalizzabili (nome ed emoji), tema chiaro/scuro automatico.
 - Accesso con Google, limitato ai due account autorizzati dalle regole Firestore.
 
@@ -44,7 +46,7 @@ Con queste regole solo i due account possono usare l'app, e ogni viaggio è legg
    solo il codice. La configurazione Firebase non è un segreto: la protezione sono le regole del punto 2).
 2. Carica **tutto il contenuto di questa cartella** nel repository (escluso `node_modules` se presente).
    Trascina anche le cartelle `icons`, `vendor` e `src` (la cartella intera, non il contenuto) e controlla sulla pagina del
-   repository che compaiano tutte: senza `icons` l'app non si installa con la sua icona, senza `vendor` il PDF non funziona.
+   repository che compaiano tutte: senza `icons` l'app non si installa con la sua icona, senza `vendor` il PDF e la lettura degli scontrini non funzionano.
    Non caricare `firestore.rules` se il repository è pubblico: contiene le vostre email.
 3. Settings > **Pages** > Source: branch `main`, cartella `/ (root)` > Save.
 4. Dopo un minuto l'app è online su `https://TUO-UTENTE.github.io/NOME-REPO/`.
@@ -70,13 +72,19 @@ Con queste regole solo i due account possono usare l'app, e ogni viaggio è legg
   Poi elimina la vecchia scorciatoia e reinstalla l'app con **Installa app**.
 - **Icona personalizzata**: sostituisci i file in `icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, con
   le stesse dimensioni) e incrementa `CACHE` in `sw.js`; poi reinstalla l'app.
+- **Lettura dello scontrino**: la prima volta scarica il motore di lettura (circa 6 MB) e poi funziona anche offline.
+  I dati letti vanno sempre controllati: l'importo viene cercato vicino alle diciture "Totale", "Importo pagato" e simili
+  e, se non è chiaro, l'app propone gli importi trovati da toccare. Per un buon risultato inquadra solo lo scontrino,
+  ben disteso e illuminato, su uno sfondo semplice. Se compare "Lettura non riuscita" controlla che nel repository
+  esista la cartella `vendor/tesseract` (con `core` e `lang`). Il motore è configurato per l'italiano: per scontrini in
+  altre lingue (per esempio polacco) va aggiunto il relativo file in `vendor/tesseract/lang` e la lingua in `src/receipt.js`.
 - **Cambio non disponibile**: succede offline. Inserisci il cambio a mano nel campo dedicato.
 - **PDF**: i font standard dei PDF non contengono i caratteri polacchi, le emoji e altri simboli. Nel PDF, ad esempio,
   "Łazienki" diventa "Lazienki" e le emoji vengono omesse. Nell'app e nel CSV il testo resta intatto.
 - **Più di due persone**: la logica di ripartizione è già generica (parti uguali tra tutti i membri). Per aggiungere
   persone basta inserire le loro email in `firestore.rules`.
 - **Aggiornare l'app dopo una modifica**: dopo aver cambiato i file, incrementa `CACHE` in `sw.js`
-  (per esempio `spese-viaggio-v2`) così i telefoni scaricano la nuova versione.
+  (per esempio `spese-viaggio-v4`) così i telefoni scaricano la nuova versione.
 
 ## Sviluppo
 

@@ -6,6 +6,7 @@ import { computeBalances, settlements, categoryTotals, sortExpenses } from './ca
 import { getRate } from './rates.js';
 import { exportPdf, exportCsv } from './export.js';
 import { fileToCover, isCover } from './image.js';
+import { readReceipt } from './receipt.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#0f766e', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#10b981', '#ec4899', '#64748b', '#f97316', '#06b6d4', '#84cc16', '#a855f7'];
@@ -762,6 +763,17 @@ document.addEventListener('change', async (ev) => {
   }
 });
 
+// Scelta della foto dello scontrino: il campo file e' fuori da #app (come quello della copertina)
+let receiptHandler = null;
+document.addEventListener('change', (ev) => {
+  if (!ev.target || ev.target.id !== 'receipt-input') return;
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  const h = receiptHandler;
+  receiptHandler = null;
+  if (file && h) h(file);
+});
+
 // ---------- Form: spesa ----------
 
 function openExpenseSheet(id) {
@@ -786,10 +798,12 @@ function openExpenseSheet(id) {
 
   openSheet(`
     <div class="sheet-head"><h2>${ex ? 'Modifica spesa' : 'Nuova spesa'}</h2><button class="icon-btn" data-action="close-sheet">✕</button></div>
+    ${ex ? '' : `<button class="btn scan" id="f-scan" type="button">📷 Leggi da scontrino</button>`}
     <div class="seg" id="f-type"><button data-v="group">Di gruppo</button><button data-v="personal">Personale</button></div>
     <label>Importo</label>
     <div class="row"><input id="f-amount" inputmode="decimal" placeholder="0,00" value="${ex ? esc(String(e.amount).replace('.', ',')) : ''}" autocomplete="off" />
       <select id="f-cur">${currencyOptions(e.currency, true)}</select></div>
+    <div class="scan-box" id="f-scanbox" hidden><div class="scan-msg small" id="f-scanmsg"></div><div class="chips" id="f-chips"></div></div>
     <div id="f-ratebox" class="ratebox" hidden>
       <div class="row"><span class="muted">1 <b id="f-rate-from"></b> =</span><input id="f-rate" inputmode="decimal" /><b>${esc(g.baseCurrency)}</b></div>
       <div class="muted small" id="f-rate-status"></div>
@@ -867,6 +881,77 @@ function openExpenseSheet(id) {
   };
   f('cur').addEventListener('change', onCurDate);
   f('date').addEventListener('change', onCurDate);
+
+  // Lettura dello scontrino: la foto viene letta sul telefono, precompila il modulo e poi viene scartata
+  if (!ex) {
+    const setAmount = (v) => {
+      f('amount').value = String(round2(v).toFixed(2)).replace('.', ',');
+      f('amount').dispatchEvent(new Event('input'));
+    };
+    const showChips = (vals, current) => {
+      const others = vals.filter((v) => current == null || Math.abs(v - current) > 0.004);
+      f('chips').innerHTML = others.length
+        ? `<span class="muted small">Altri importi trovati:</span>` +
+          others.map((v) => `<button type="button" class="chip-btn" data-v="${v}">${esc(fmtNum(v))}</button>`).join('')
+        : '';
+      f('chips').querySelectorAll('button').forEach((b) =>
+        b.addEventListener('click', () => {
+          setAmount(Number(b.dataset.v));
+          f('chips').innerHTML = '';
+          f('scanmsg').textContent = 'Importo scelto dallo scontrino: controlla gli altri campi prima di salvare.';
+        })
+      );
+    };
+    const onReceipt = async (file) => {
+      const sc = f('scan');
+      if (!sc) return; // la scheda e' stata chiusa
+      sc.disabled = true;
+      f('scanbox').hidden = false;
+      f('chips').innerHTML = '';
+      f('scanmsg').textContent = 'Preparo la foto…';
+      try {
+        const r = await readReceipt(file, (msg, p) => {
+          if (f('scanmsg')) f('scanmsg').textContent = msg + (msg.startsWith('Leggo') && p > 0 ? ` ${Math.round(p * 100)}%` : '');
+        });
+        if (!f('scan')) return;
+        const parts = [];
+        if (r.amount != null) {
+          setAmount(r.amount);
+          parts.push(`importo ${fmtNum(r.amount)}`);
+        }
+        if (r.currency && f('cur').querySelector(`option[value="${r.currency}"]`)) {
+          f('cur').value = r.currency;
+          parts.push(`valuta ${r.currency}`);
+        }
+        if (r.date) {
+          f('date').value = r.date;
+          parts.push(`data ${fmtDate(r.date)}`);
+        }
+        if (r.currency || r.date) f('date').dispatchEvent(new Event('change')); // aggiorna il cambio
+        if (r.merchant && !f('desc').value.trim()) {
+          f('desc').value = r.merchant;
+          parts.push(`locale «${r.merchant}»`);
+        }
+        let msg = parts.length ? `Letto dallo scontrino: ${parts.join(', ')}. Controlla tutto prima di salvare.` : 'Non sono riuscito a leggere lo scontrino: inserisci i dati a mano.';
+        if (parts.length) {
+          if (r.amount == null) msg += ' Importo non chiaro: tocca quello giusto qui sotto o scrivilo.';
+          if (!r.date) msg += ' Data non letta: ho lasciato quella indicata.';
+        }
+        f('scanmsg').textContent = msg;
+        showChips(r.candidates || [], r.amount);
+        if (r.amount == null) f('amount').focus();
+      } catch (err) {
+        if (f('scanmsg')) f('scanmsg').textContent = 'Lettura non riuscita: ' + (err && err.message ? err.message : err) + '. Inserisci i dati a mano.';
+      } finally {
+        if (f('scan')) f('scan').disabled = false;
+      }
+    };
+    f('scan').addEventListener('click', () => {
+      receiptHandler = onReceipt;
+      const inp = $('receipt-input');
+      if (inp) inp.click();
+    });
+  }
 
   f('save').addEventListener('click', () => {
     const amount = parseAmount(f('amount').value);

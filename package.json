@@ -10,9 +10,12 @@
     "firebase": "^11.10.0"
   },
   "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/ita": "^1.0.0",
     "esbuild": "^0.25.0",
     "jspdf": "^3.0.1",
-    "jspdf-autotable": "^5.0.2"
+    "jspdf-autotable": "^5.0.2",
+    "tesseract.js": "^7.0.0"
   },
   "type": "module"
 }
